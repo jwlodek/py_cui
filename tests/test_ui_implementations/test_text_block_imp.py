@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest # noqa
 
 import py_cui
@@ -170,6 +172,31 @@ def test_write(SCROLLTEXTBLOCK):
     text_box.write('Line4\n')
     text_box._move_down()
     assert text_box.get_current_line() == 'Line4'
+
+def test_write_last_visible_row(SCROLLTEXTBLOCK):
+    text_box = SCROLLTEXTBLOCK('')
+    renderer = Mock(spec=py_cui.renderer.Renderer)
+    text_box._assign_renderer(renderer)
+    top, bottom = text_box.get_cursor_limits_vertical()
+    capacity = bottom - top + 1
+    lines = ['Line{}'.format(i) for i in range(capacity + 1)]
+
+    text_box.write(lines[0] + '\n')
+    for line in lines[1:capacity - 1]:
+        text_box.write(line + '\n')
+        text_box._move_down()
+
+    for offset in (0, 1):
+        text_box.write(lines[capacity - 1 + offset] + '\n')
+        text_box._move_down()
+        assert text_box.get_abs_cursor_position()[1] == bottom
+        assert text_box.get_viewport_start_pos()[1] == offset
+
+        renderer.reset_mock()
+        text_box._draw()
+        drawn = [args[1:3] for args, _ in renderer.draw_text.call_args_list]
+        assert drawn == list(zip(lines[offset:], range(top, bottom + 1)))
+
 
 def test_move_down(SCROLLTEXTBLOCK):
     text_box = SCROLLTEXTBLOCK('Hello World\nTest')
