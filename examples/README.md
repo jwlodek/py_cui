@@ -3,6 +3,7 @@
 In this directory you will find a collection of examples of using `py_cui` in several different ways.
 
 * `hello_py_cui.py` - A simple example with just a label
+* `stopwatch.py` - Update a label on a timer and use keyboard shortcuts to start, pause, and reset the clock.
 * `simple_todo_list.py` - A simple example of a usable application written with `py_cui`.
 * `snano.py` - A simple text editor built with `py_cui` that allows for traversing directories.
 * `autogit.py` - A precursor to [pyautogit](https://github.com/jwlodek/pyautogit). Used to do simple git processing in CLI.
