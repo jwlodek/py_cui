@@ -1110,7 +1110,7 @@ class ScrollTextBlock(Widget, py_cui.ui.TextBlockImplementation):
         self._cursor_max_left    = self._cursor_x
         self._cursor_max_right   = self._start_x + self._width - self._padx - 1
         self._viewport_width     = self._cursor_max_right - self._cursor_max_left
-        self._viewport_height    = self._cursor_max_down  - self._cursor_max_up
+        self._viewport_height    = self._cursor_max_down  - self._cursor_max_up + 1
 
 
     def _handle_mouse_press(self, x: int, y: int, mouse_event: int) -> None:
