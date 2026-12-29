@@ -1233,31 +1233,23 @@ class PyCUI:
             Default false. If true, cycle widgets in reverse order.
         """
 
-        num_widgets: int = len(self.get_widgets())
-        current_widget_num: Optional[int] = self._selected_widget
-
-        if current_widget_num is None:
+        current_widget = self.get_selected_widget()
+        if current_widget is None:
             return
 
-        if reverse:
-            next_widget_num = current_widget_num - 1
-            if next_widget_num < 0:
-                next_widget_num = num_widgets - 1
-            cycle_key = self._reverse_cycle_key
-        else:
-            next_widget_num = current_widget_num + 1
-            if next_widget_num >= num_widgets:
-                next_widget_num = 0
-            cycle_key = self._forward_cycle_key
+        cycle_key = self._reverse_cycle_key if reverse else self._forward_cycle_key
+        if self._in_focused_mode and cycle_key in current_widget._key_commands:
+            return
 
-        current_widget = self.get_widgets().get(current_widget_num)
-        next_widget = self.get_widgets().get(next_widget_num)
-
-        if current_widget is not None and next_widget is not None:
-            if self._in_focused_mode and cycle_key in current_widget._key_commands.keys():
-                # In the event that we are focusing on a widget with that key defined, we do not cycle.
+        widgets = self.get_widgets()
+        step = -1 if reverse else 1
+        index = current_widget.get_id()
+        for _ in range(len(widgets) - 1):
+            index = (index + step) % len(widgets)
+            candidate = widgets.get(index)
+            if candidate is not None and candidate.is_selectable():
+                self.move_focus(candidate, auto_press_buttons=False)
                 return
-            self.move_focus(next_widget, auto_press_buttons=False)
 
     def add_key_command(self, key: Union[int, List[int]], command: Callable[[], Any]) -> None:
         """Function that adds a keybinding to the CUI when in overview mode

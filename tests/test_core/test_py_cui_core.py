@@ -24,6 +24,57 @@ def test_create(PYCUI):
     assert test_cui._exit_key == py_cui.keys.KEY_Q_LOWER
 
 
+@pytest.mark.parametrize('reverse', [False, True])
+def test_cycle_widgets_skips_unselectable_widgets(PYCUI, reverse):
+    cui = PYCUI(1, 6, 30, 120)
+    cui.add_label('Heading', 0, 0)
+    first = cui.add_scroll_menu('First', 0, 1)
+    cui.add_scroll_menu('Disabled', 0, 2).set_selectable(False)
+    cui.add_label('Separator', 0, 3)
+    middle = cui.add_scroll_menu('Middle', 0, 4)
+    last = cui.add_scroll_menu('Last', 0, 5)
+
+    cui.move_focus(first)
+    order = [last, middle, first] if reverse else [middle, last, first]
+    for expected in order:
+        cui._cycle_widgets(reverse)
+        assert cui.get_selected_widget() is expected
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_cycle_widgets_without_another_target(PYCUI, reverse):
+    cui = PYCUI(1, 2, 30, 100)
+    label = cui.add_label('Heading', 0, 0)
+    menu = cui.add_scroll_menu('Menu', 0, 1)
+    menu.set_selectable(False)
+    cui._cycle_widgets(reverse)
+    assert cui.get_selected_widget() is label
+    assert not cui._in_focused_mode
+
+    menu.set_selectable(True)
+    cui._cycle_widgets(reverse)
+    assert cui.get_selected_widget() is menu
+    cui._cycle_widgets(reverse)
+    assert cui.get_selected_widget() is menu
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_cycle_widgets_respects_focused_key_command(PYCUI, reverse):
+    cui = PYCUI(1, 2, 30, 100)
+    menu = cui.add_scroll_menu('Menu', 0, 0)
+    cui.add_scroll_menu('Other', 0, 1)
+    cui.set_widget_cycle_key(ord('n'), ord('p'))
+    key = ord('p') if reverse else ord('n')
+    calls = []
+    menu.add_key_command(key, lambda: calls.append(key))
+    cui.move_focus(menu)
+
+    cui._cycle_widgets(reverse)
+    cui._handle_key_presses(key)
+    assert cui.get_selected_widget() is menu
+    assert calls == [key]
+
+
 def test_add_scroll_menu(PYCUI):
     test_cui = PYCUI(4, 5, 30, 100)
     test_cui.add_scroll_menu('Demo', 1, 1)
