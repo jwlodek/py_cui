@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest # noqa
 
 import py_cui
@@ -127,3 +129,36 @@ def test_add_text_block(PYCUI):
     row, col = widget.get_grid_cell()
     assert row == 1
     assert col == 1
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_mouse_input(PYCUI, monkeypatch, enabled):
+    cui = PYCUI(4, 5, 30, 100)
+    screen = Mock()
+    mask = Mock()
+    getmouse = Mock(return_value=(0, 0, 0, 0, 0))
+    monkeypatch.setattr(py_cui.curses, "mousemask", mask)
+    monkeypatch.setattr(py_cui.curses, "getmouse", getmouse)
+    monkeypatch.setattr(py_cui.curses, "endwin", Mock())
+    monkeypatch.setattr(cui, "_initialize_colors", Mock())
+    monkeypatch.setattr(cui, "_initialize_widget_renderer", Mock())
+    monkeypatch.setattr(cui, "_draw_status_bars", Mock())
+    monkeypatch.setattr(cui, "_draw_widgets", Mock())
+
+    if not enabled:
+        cui.disable_mouse()
+    mask.assert_not_called()
+
+    def read_key():
+        if screen.getch.call_count > 1:
+            return cui._exit_key
+        mask.assert_called_once_with(py_cui.curses.ALL_MOUSE_EVENTS if enabled else 0)
+        cui.enable_mouse()
+        mask.assert_called_with(py_cui.curses.ALL_MOUSE_EVENTS)
+        cui.disable_mouse()
+        mask.assert_called_with(0)
+        return py_cui.curses.KEY_MOUSE
+
+    screen.getch.side_effect = read_key
+    cui._draw(screen)
+    getmouse.assert_not_called()

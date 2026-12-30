@@ -182,6 +182,7 @@ class PyCUI:
             self, num_rows, num_cols, self._height, self._width, self._logger
         )
         self._stdscr: Any = None
+        self._mouse_enabled = True
         self._refresh_timeout = -1
         self._border_characters: Optional[Dict[str, str]] = None
         self._widgets: Dict[int, Optional["py_cui.widgets.Widget"]] = {}
@@ -366,6 +367,20 @@ class PyCUI:
         self._logger.info(f"Starting {self._title} CUI")
         self._stopped = False
         curses.wrapper(self._draw)
+
+    def enable_mouse(self) -> None:
+        """Enable mouse input before or during the main loop (the default)."""
+
+        self._mouse_enabled = True
+        if self._stdscr is not None:
+            curses.mousemask(curses.ALL_MOUSE_EVENTS)
+
+    def disable_mouse(self) -> None:
+        """Disable mouse input before or during the main loop."""
+
+        self._mouse_enabled = False
+        if self._stdscr is not None:
+            curses.mousemask(0)
 
     def stop(self) -> None:
         """Function that stops the CUI, and fires the callback function.
@@ -1765,7 +1780,7 @@ class PyCUI:
         # Clear and refresh the screen for a blank canvas
         stdscr.clear()
         stdscr.refresh()
-        curses.mousemask(curses.ALL_MOUSE_EVENTS)
+        curses.mousemask(curses.ALL_MOUSE_EVENTS if self._mouse_enabled else 0)
         # stdscr.nodelay(False)
         # stdscr.keypad(True)
 
@@ -1808,6 +1823,10 @@ class PyCUI:
                     except py_cui.errors.PyCUIOutOfBoundsError as e:
                         self._logger.info("Resized terminal too small")
                         self._display_window_warning(stdscr, str(e))
+
+                # A mouse event may already be queued when input is disabled.
+                elif key_pressed == curses.KEY_MOUSE and not self._mouse_enabled:
+                    key_pressed = 0
 
                 # Here we handle mouse click events globally, or pass them to the UI element to handle
                 elif key_pressed == curses.KEY_MOUSE:
@@ -1898,6 +1917,7 @@ class PyCUI:
         stdscr.erase()
         stdscr.refresh()
         curses.endwin()
+        self._stdscr = None
         if self._on_stop is not None:
             self._logger.debug(f"Firing onstop function {self._on_stop.__name__}")
             self._on_stop()
