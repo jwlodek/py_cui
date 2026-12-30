@@ -17,3 +17,10 @@ Once you enter focus mode on a particular widget, different keybindings apply. T
 **Popup Mode**
 
 During popup mode, no keybindings are accepted by default. Certain popups allow for certain keys to close or interact with them however. When in popup mode no CUI widgets or overview are accessible. If a widget was in focus when popup mode is initiated, focus is lost.
+
+### Mouse input
+
+Mouse input is enabled by default. Call `root.disable_mouse()` before
+`root.start()` to use only the keyboard. You can also call
+`root.disable_mouse()` or `root.enable_mouse()` from a callback while the
+interface is running. Existing mouse bindings are preserved.
