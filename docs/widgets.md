@@ -87,7 +87,11 @@ The checkbox menu extends from the scrollmenu, and so shares many functions with
 
 **Usage**
 
-Checkbox Menus are very useful for selecting several options. They should be used for having the user to select multiple items.
+Press Enter to toggle the highlighted row. Rows with equal values are independent.
+Use `menu.get_checked_items()` to retrieve the checked values in menu order.
+When more than one row matches an item, `mark_item_as_checked`,
+`mark_item_as_not_checked` and `toggle_item_checked` use the highlighted row
+if it matches, or the first matching row otherwise.
 
 **Adding to CUI**
 ```
