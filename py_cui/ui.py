@@ -1001,8 +1001,8 @@ class CheckBoxMenuImplementation(MenuImplementation):
 
     Attributes
     ----------
-    _selected_item_dict : dict of object -> bool
-        stores each object and maps to its current selected status
+    _checked_indices : set of int
+        Indices of checked rows. Equal items can be checked independently.
     _checked_char : char
         Character to mark checked items
     """
@@ -1012,78 +1012,89 @@ class CheckBoxMenuImplementation(MenuImplementation):
         """
 
         super().__init__(logger)
-        self._selected_item_dict = {}
-        self._checked_char       = checked_char
+        self._checked_indices = set()
+        self._checked_char = checked_char
 
 
-    def add_item(self, item: Any) -> None:
-        """Extends base class function, item is added and marked as unchecked to start
+    def get_checked_items(self) -> List[Any]:
+        """Return checked items in menu order, including duplicates.
 
-        Parameters
-        ----------
-        item : object
-            The item being added
+        Returns
+        -------
+        list of object
+            A new list containing the checked rows' values.
         """
 
-        super().add_item(item)
-        self._selected_item_dict[item] = False
+        return [self._view_items[i] for i in sorted(self._checked_indices)]
+
+
+    def _check_index(self, item: Any) -> Optional[int]:
+        """Prefer the highlighted row, otherwise use the first equal item."""
+
+        if 0 <= self._selected_item < len(self._view_items):
+            current = self.get()
+            if current is item or current == item:
+                return self._selected_item
+        try:
+            return self._view_items.index(item)
+        except ValueError:
+            return None
+
+
+    def clear(self) -> None:
+        """Remove all rows and their check marks."""
+
+        super().clear()
+        self._checked_indices.clear()
+
+
+    def _remove_check(self, index: int) -> None:
+        """Drop a removed row and shift subsequent check marks up one row."""
+
+        self._checked_indices = {
+            i if i < index else i - 1 for i in self._checked_indices if i != index
+        }
 
 
     def remove_selected_item(self) -> None:
-        """Removes selected item from item list and selected item dictionary
-        """
+        """Remove the highlighted row and its check mark."""
 
-        del self._selected_item_dict[self.get()]
-        super().remove_selected_item()
-
-
-    def remove_item(self, item) -> None:
-        """Removes item from item list and selected item dict
-
-        Parameters
-        ----------
-        item : object
-            Item to remove from menu
-        """
-
-        del self._selected_item_dict[item]
-        super().remove_item(item)
+        if not self.is_empty():
+            self._remove_check(self._selected_item)
+            super().remove_selected_item()
 
 
-    def toggle_item_checked(self, item: Any):
-        """Function that marks an item as selected
+    def remove_item(self, item: Any) -> None:
+        """Remove the first matching row and its check mark."""
 
-        Parameters
-        ----------
-        item : object
-            Toggle item checked state
-        """
+        if item in self._view_items:
+            self._remove_check(self._view_items.index(item))
+            super().remove_item(item)
+            self._selected_item = max(0, self._selected_item)
 
-        self._selected_item_dict[item] = not self._selected_item_dict[item]
+
+    def toggle_item_checked(self, item: Any) -> None:
+        """Toggle the highlighted matching item or the first match."""
+
+        index = self._check_index(item)
+        if index is not None:
+            self._checked_indices ^= {index}
 
 
     def mark_item_as_checked(self, item: Any) -> None:
-        """Function that marks an item as selected
+        """Check the highlighted matching item or the first match."""
 
-        Parameters
-        ----------
-        item : object
-            Toggle item checked state
-        """
-
-        self._selected_item_dict[item] = True
+        index = self._check_index(item)
+        if index is not None:
+            self._checked_indices.add(index)
 
 
-    def mark_item_as_not_checked(self, item) -> None:
-        """Function that marks an item as selected
+    def mark_item_as_not_checked(self, item: Any) -> None:
+        """Uncheck the highlighted matching item or the first match."""
 
-        Parameters
-        ----------
-        item : object
-            Item to uncheck
-        """
-
-        self._selected_item_dict[item] = False
+        index = self._check_index(item)
+        if index is not None:
+            self._checked_indices.discard(index)
 
 
 class DropdownMenuImplementation(MenuImplementation):

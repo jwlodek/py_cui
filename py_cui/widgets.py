@@ -631,7 +631,7 @@ class CheckBoxMenu(Widget, py_cui.ui.CheckBoxMenuImplementation):
 
         move_focus = Widget._handle_mouse_press(self, x, y, mouse_event)
         viewport_top = self._start_y + self._pady + 1
-        if viewport_top <= y and viewport_top + len(self._view_items) - self._top_view >= y:
+        if viewport_top <= y < viewport_top + len(self._view_items) - self._top_view:
             elem_clicked = y - viewport_top + self._top_view
             self.set_selected_item_index(elem_clicked)
             self.mark_item_as_checked(self._view_items[elem_clicked])
@@ -678,7 +678,7 @@ class CheckBoxMenu(Widget, py_cui.ui.CheckBoxMenuImplementation):
         counter = self._pady + 1
         line_counter = 0
         for item in self._view_items:
-            if self._selected_item_dict[item]:
+            if line_counter in self._checked_indices:
                 line = f'[{self._checked_char}] - {str(item)}'
             else:
                 line = f'[ ] - {str(item)}'
@@ -699,17 +699,12 @@ class CheckBoxMenu(Widget, py_cui.ui.CheckBoxMenuImplementation):
 
 class RadioMenu(CheckBoxMenu):
 
-    def __init__(self, *args):
-        super.__init__(args)
+    def toggle_item_checked(self, item: Any) -> None:
+        """Check just the matching row, keeping an existing selection checked."""
 
-    def toggle_item_checked(self, item: Any):
-
-        if not self._selected_item_dict[item]:
-            for curr in self._selected_item_dict.keys():
-                if self._selected_item_dict[curr]:
-                    self._selected_item_dict[curr] = False
-
-            self._selected_item_dict[item] = not self._selected_item_dict[item]
+        index = self._check_index(item)
+        if index is not None:
+            self._checked_indices = {index}
 
     def mark_item_as_checked(self, item: Any) -> None:
         self.toggle_item_checked(item)
